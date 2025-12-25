@@ -1,0 +1,250 @@
+units:
+  X: 0.9 # Extrusion width
+  B: 3*X
+  S: .7
+  Body_offset: .6
+  Lip_offset: 0.65
+  rpi_width: 18
+  rpi_height: 23
+  rpi_x_offset: 0
+  rpi_y_offset: 0
+  rpi_usb_width: 9
+  rpi_usb_height: 7.4
+  rpi_usb_thickness: 3.8
+  rpi_usb_oversize: 1.5
+
+  top_case_thickness: 2
+  lid_thickness: 1.6
+  case_height: 20
+
+  switch_clips_cutout_depth: 1
+
+  bottom_post_height: 1.6
+  top_post_height: case_height - lid_thickness - top_case_thickness - bottom_post_height
+
+
+  rpi_usb_y_offset: rpi_y_offset + rpi_height/2 + rpi_usb_oversize
+  jack_width: 11.5
+  jack_height: 7.4
+  jack_radius: 3
+points:
+  zones:
+    matrix:
+      columns:
+        first:
+        second:
+        third:
+      rows:
+        bottom:
+        top:
+
+outlines:
+  _switch_holas:
+    - what: rectangle
+      where: true
+      size: 14
+      bound: false
+  _switch_clips:
+    - what: rectangle
+      where: true
+      size: [5, 16]
+      bound: false
+  _keys:
+    - what: rectangle
+      where: true
+      size: 18
+      bound: false
+  plate:
+    - what: polygon
+      fillet: 2
+      points:
+          - ref: matrix_first_bottom
+            shift: [ -S U, -S U ]
+          - ref: matrix_first_top
+            shift: [ -S U, S U ]
+          - ref: matrix_third_top
+            shift: [ S U, S U ]
+          - ref: matrix_third_bottom
+            shift: [ S U, -S U ]
+
+  _plate_inner_2:
+    - what: polygon
+      fillet: 2
+      points:
+          - ref: matrix_first_bottom
+            shift: [ -Lip_offset U, -Lip_offset U ]
+          - ref: matrix_first_top
+            shift: [ -Lip_offset U, Lip_offset U ]
+          - ref: matrix_third_top
+            shift: [ Lip_offset U, Lip_offset U ]
+          - ref: matrix_third_bottom
+            shift: [ Lip_offset U, -Lip_offset U ]
+
+  _plate_inner_3:
+    - what: polygon
+      fillet: 2
+      points:
+          - ref: matrix_first_bottom
+            shift: [ -Body_offset U, -Body_offset U ]
+          - ref: matrix_first_top
+            shift: [ -Body_offset U, Body_offset U ]
+          - ref: matrix_third_top
+            shift: [ Body_offset U, Body_offset U ]
+          - ref: matrix_third_bottom
+            shift: [ Body_offset U, -Body_offset U ]
+          
+  rpi_pico:
+    - what: rectangle
+      where: true
+      adjust:
+        ref: matrix_second_top
+        #shift: [rpi_x_offset, rpi_y_offset]
+      size: [rpi_width, rpi_height]
+  _usb_cutout:
+    - what: rectangle
+      where: true
+      adjust:
+        ref: matrix_second_top
+        shift: [rpi_x_offset, rpi_usb_y_offset]
+      size: [rpi_usb_width, rpi_usb_height]
+
+  _posts_template:
+    $params: [__r__]
+    left:
+      what: circle
+      adjust:
+        ref: matrix_first_top
+        shift: [0.5U, -0.5U]
+      radius: __r__
+    right:
+      what: circle
+      adjust:
+        ref: matrix_second_top
+        shift: [0.5U, -0.5U]
+      radius: __r__
+
+  _posts:
+    $extends: outlines._posts_template
+    $args: [2.6]
+  _screw_holes:
+    $extends: outlines._posts_template
+    $args: [0.8]
+  _lid_bosses:
+    $extends: outlines._posts_template
+    $args: [3.5]
+  _lid_screw_heads:
+    $extends: outlines._posts_template
+    $args: [2.4]
+
+  case_top:
+    - what: outline
+      name: plate
+    - what: outline
+      name: _switch_holas
+      operation: subtract
+  case_wall:
+    - what: outline
+      name: plate
+    - what: outline
+      name: _plate_inner_3
+      operation: subtract
+  case_lip:
+    - what: outline
+      name: plate
+    - what: outline
+      name: _plate_inner_2
+      operation: subtract
+  preview:
+    - what: outline
+      name: plate
+    - what: outline
+      name: _switch_holas
+      operation: subtract
+    - what: outline
+      name: _switch_clips
+      operation: subtract
+    - what: outline
+      name: rpi_pico
+      operation: subtract
+    # wall
+    - what: outline
+      name: _plate_inner_3
+      operation: stack
+    - what: outline
+      name: _posts
+      operation: stack
+
+  rpi_preview:
+    - what: outline
+      name: plate
+    - what: outline
+      name: _switch_holas
+      operation: subtract
+    - what: outline
+      name: rpi_pico
+      operation: stack
+    - what: outline
+      name: _usb_cutout
+      operation: stack
+cases:
+  body:
+    # switch is 8.3 mm deep
+    # plate is 2mm
+    # case is 6.4mm
+    # lid is 1.6mm
+    # total 10mm depth, 8.4mm inner
+
+    # Slot to fit lid into
+    - name: case_lip
+      extrude: lid_thickness
+      shift: [0, 0, 0]
+
+    # Case wall without top plate and lip
+    - name: case_wall
+      extrude: case_height - lid_thickness - top_case_thickness
+      shift: [ 0, 0, lid_thickness]
+
+    # Top plate
+    - name: case_top
+      extrude: top_case_thickness
+      shift: [ 0, 0, case_height - top_case_thickness]
+
+    # Non through holes so switch can keep in place and not easily extracted from top plate
+    - name: _switch_clips
+      extrude: switch_clips_cutout_depth
+      shift: [0, 0, 6 + lid_thickness]
+      operation: subtract
+
+    # Posts for screw hole
+    - name: _posts
+      extrude: top_post_height
+      shift: [0, 0, lid_thickness + bottom_post_height]
+
+    # Screw holes in posts
+    - name: _screw_holes
+      extrude: top_post_height
+      shift: [0, 0, lid_thickness + bottom_post_height]
+      operation: subtract
+
+    # Cutout in case wall to fit rpi pico's usb socket
+    - name: _usb_cutout
+      extrude: rpi_usb_thickness
+      shift: [0, 0, 1.8]
+      operation: subtract
+
+
+
+  lid:
+    - name: _plate_inner_2
+      extrude: lid_thickness
+    - name: _lid_bosses
+      extrude: bottom_post_height
+      shift: [0, 0, lid_thickness]
+    - name: _screw_holes
+      extrude: bottom_post_height + 0.2
+      shift: [0, 0, lid_thickness]
+      operation: subtract
+    - name: _lid_screw_heads
+      extrude: 1.8
+      shift: [0, 0, -0.1]
+      operation: subtract
